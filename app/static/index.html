@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>User manager</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, "Segoe UI", sans-serif;
+      color: #1d2940;
+      background: #f5f7fb;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --accent: #4c5ee8;
+      --accent-dark: #394ad0;
+      --ink: #1d2940;
+      --muted: #7a8499;
+      --line: #e8ebf2;
+      --surface: #fff;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { min-width: 320px; margin: 0; }
+    a { color: inherit; text-decoration: none; }
+    button, input { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 3px solid #6978f455;
+      outline-offset: 2px;
+    }
+
+    .app-shell { display: grid; min-height: 100vh; grid-template-columns: 248px minmax(0, 1fr); }
+    .sidebar {
+      position: sticky;
+      top: 0;
+      display: flex;
+      height: 100vh;
+      flex-direction: column;
+      padding: 27px 17px 18px;
+      border-right: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 9px; }
+    .brand-mark {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border-radius: 12px;
+      color: #fff;
+      background: linear-gradient(145deg, #7180ff, #4c5ee8 70%);
+      box-shadow: 0 5px 12px #4c5ee833;
+    }
+    .brand-name { font-size: 17px; font-weight: 760; letter-spacing: -.55px; }
+    .brand-name span { color: var(--accent); }
+    .workspace {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 32px 5px 29px;
+      padding: 12px 10px;
+      border: 1px solid #eceef4;
+      border-radius: 11px;
+      background: #fafbfe;
+    }
+    .workspace-icon {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      flex: 0 0 auto;
+      place-items: center;
+      border-radius: 9px;
+      color: #5364df;
+      background: #edf0ff;
+    }
+    .workspace-copy { min-width: 0; }
+    .workspace-copy strong { display: block; overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+    .workspace-copy span { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .nav-label { margin: 0 10px 9px; color: #a0a7b7; font-size: 10px; font-weight: 750; letter-spacing: 1px; text-transform: uppercase; }
+    .side-nav { display: grid; gap: 5px; }
+    .nav-link {
+      display: flex;
+      min-height: 43px;
+      align-items: center;
+      gap: 11px;
+      padding: 0 11px;
+      border-radius: 9px;
+      color: #707b91;
+      font-size: 13px;
+      font-weight: 600;
+      transition: color .15s ease, background .15s ease;
+    }
+    .nav-link:hover { color: var(--accent); background: #f6f7ff; }
+    .nav-link.active { color: #4355dd; background: #eff1ff; }
+    .nav-link svg { flex: 0 0 auto; }
+    .sidebar-bottom { margin-top: auto; padding: 13px 11px; border: 1px solid #e9ecf4; border-radius: 11px; background: #fafbfe; }
+    .privacy-title { display: flex; align-items: center; gap: 7px; color: #34415b; font-size: 12px; font-weight: 700; }
+    .sidebar-bottom p { margin: 6px 0 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+
+    .main-area { min-width: 0; }
+    main { width: min(1140px, 100%); margin: 0 auto; padding: 36px clamp(24px, 5vw, 62px) 50px; }
+    .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 25px; }
+    .eyebrow { margin: 0 0 8px; color: var(--accent); font-size: 10px; font-weight: 760; letter-spacing: 1.15px; text-transform: uppercase; }
+    h1 { margin: 0; color: var(--ink); font-size: clamp(26px, 3vw, 32px); font-weight: 740; letter-spacing: -1.1px; }
+    .page-description { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .button {
+      display: inline-flex;
+      min-height: 39px;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 14px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+      transition: background .15s ease, border-color .15s ease, transform .15s ease;
+    }
+    .button:active { transform: translateY(1px); }
+    .button-primary { color: #fff; background: var(--accent); box-shadow: 0 4px 10px #4c5ee822; }
+    .button-primary:hover { background: var(--accent-dark); }
+    .button-secondary { border-color: #e5e8f0; color: #536078; background: #fff; }
+    .button-secondary:hover { border-color: #cbd1e0; background: #fafbfe; }
+    .button-danger { border-color: #f3e1e4; color: #bd4b5c; background: #fffafb; }
+    .button-danger:hover { border-color: #f0c8cf; background: #fff2f4; }
+    .button-small { min-height: 31px; padding: 0 10px; font-size: 11px; }
+
+    .summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }
+    .summary-card { display: flex; min-height: 86px; align-items: center; gap: 13px; padding: 15px 17px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 3px 12px #1f315008; }
+    .summary-icon { display: grid; width: 42px; height: 42px; flex: 0 0 auto; place-items: center; border-radius: 11px; color: #5263e2; background: #eff1ff; }
+    .summary-card:nth-child(2) .summary-icon { color: #238568; background: #eaf8f2; }
+    .summary-card:nth-child(3) .summary-icon { color: #c37b28; background: #fff5e8; }
+    .summary-copy span { display: block; color: var(--muted); font-size: 11px; font-weight: 600; }
+    .summary-copy strong { display: block; margin-top: 5px; color: #26334d; font-size: 18px; font-weight: 740; letter-spacing: -.4px; }
+    .summary-copy strong.summary-word { font-size: 14px; letter-spacing: -.1px; }
+
+    .notice { display: none; margin: 0 0 16px; padding: 11px 14px; border: 1px solid transparent; border-radius: 9px; font-size: 13px; }
+    .notice[data-kind="success"] { display: block; border-color: #bfe8d2; color: #17663b; background: #effaf4; }
+    .notice[data-kind="error"] { display: block; border-color: #f1c8ce; color: #a32838; background: #fff2f3; }
+    .panel { margin-top: 18px; overflow: hidden; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); box-shadow: 0 4px 18px #1f315009; }
+    .panel-heading { display: flex; min-height: 72px; align-items: center; justify-content: space-between; gap: 16px; padding: 15px 20px; border-bottom: 1px solid #edf0f5; }
+    .panel-title { display: flex; align-items: center; gap: 11px; }
+    .panel-icon { display: grid; width: 36px; height: 36px; flex: 0 0 auto; place-items: center; border-radius: 10px; color: #5263e2; background: #eff1ff; }
+    .panel-heading h2 { margin: 0; color: #29364f; font-size: 14px; font-weight: 730; letter-spacing: -.15px; }
+    .panel-heading p { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
+    .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px 17px; padding: 19px 20px 0; }
+    label { display: grid; gap: 7px; color: #4e5a71; font-size: 11px; font-weight: 700; }
+    .required { color: #d35a69; }
+    input {
+      width: 100%;
+      min-height: 39px;
+      padding: 9px 11px;
+      border: 1px solid #e2e6ef;
+      border-radius: 8px;
+      outline: none;
+      color: #29364f;
+      background: #fff;
+      font-size: 12px;
+      font-weight: 450;
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    input::placeholder { color: #a6adbb; }
+    input:focus { border-color: #8994f0; box-shadow: 0 0 0 3px #6474ed1c; }
+    .form-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px 18px; }
+    .hint { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .form-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; gap: 8px; }
+
+    .list-tools { display: flex; align-items: center; gap: 12px; }
+    .count-badge { padding: 5px 9px; border-radius: 20px; color: #5363d7; background: #f0f1ff; font-size: 10px; font-weight: 720; white-space: nowrap; }
+    .search-wrap { position: relative; display: block; width: min(230px, 35vw); }
+    .search-wrap svg { position: absolute; top: 50%; left: 11px; color: #9aa3b5; transform: translateY(-50%); pointer-events: none; }
+    .search-wrap input { min-height: 35px; padding-left: 34px; background: #fafbfe; font-size: 11px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th { padding: 11px 20px; color: #9aa2b2; background: #fbfcfe; font-size: 9px; font-weight: 750; letter-spacing: .8px; text-transform: uppercase; }
+    td { padding: 13px 20px; border-top: 1px solid #f0f2f6; color: #4c5870; font-size: 12px; vertical-align: middle; }
+    tbody tr { transition: background .12s ease; }
+    tbody tr:hover { background: #fafbff; }
+    .user-cell { display: flex; min-width: 150px; align-items: center; gap: 10px; }
+    .user-initials { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border-radius: 10px; color: #5262d5; background: #edf0ff; font-size: 10px; font-weight: 760; }
+    tbody tr:nth-child(3n + 2) .user-initials { color: #218568; background: #eaf8f2; }
+    tbody tr:nth-child(3n) .user-initials { color: #b67729; background: #fff4e7; }
+    .user-name { display: block; color: #2c3952; font-size: 12px; font-weight: 700; }
+    .user-id { display: block; margin-top: 3px; color: #9aa2b2; font-size: 10px; }
+    .email-cell { color: #68748b; }
+    .actions { display: flex; gap: 7px; }
+    .empty { padding: 30px 12px; color: var(--muted); font-size: 12px; text-align: center; }
+    footer { padding: 20px 0 4px; color: #9aa2b2; font-size: 10px; text-align: center; }
+
+    @media (max-width: 850px) {
+      .app-shell { grid-template-columns: 208px minmax(0, 1fr); }
+      .sidebar { padding-right: 13px; padding-left: 13px; }
+      main { padding-right: 25px; padding-left: 25px; }
+      .summary-card { gap: 9px; padding: 12px; }
+      .summary-icon { width: 36px; height: 36px; }
+    }
+
+    @media (max-width: 640px) {
+      .app-shell { display: block; }
+      .sidebar { position: static; width: 100%; height: auto; padding: 13px 16px 10px; border-right: 0; border-bottom: 1px solid var(--line); }
+      .brand { padding: 0 2px; }
+      .brand-mark { width: 34px; height: 34px; }
+      .workspace, .nav-label, .sidebar-bottom { display: none; }
+      .side-nav { display: flex; gap: 5px; margin-top: 12px; }
+      .nav-link { min-height: 35px; gap: 7px; padding: 0 9px; font-size: 11px; }
+      .nav-link svg { width: 15px; height: 15px; }
+      main { padding: 25px 16px 36px; }
+      .page-heading { align-items: flex-start; margin-bottom: 19px; }
+      .page-heading .button { min-height: 36px; flex: 0 0 auto; padding: 0 10px; font-size: 11px; white-space: nowrap; }
+      .summary-grid { gap: 8px; margin-bottom: 17px; }
+      .summary-card { min-height: 74px; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px; }
+      .summary-icon { width: 29px; height: 29px; border-radius: 8px; }
+      .summary-icon svg { width: 15px; height: 15px; }
+      .summary-copy span { font-size: 9px; }
+      .summary-copy strong { margin-top: 3px; font-size: 15px; }
+      .summary-copy strong.summary-word { font-size: 11px; }
+      .panel-heading { min-height: 64px; padding: 12px 14px; }
+      .field-grid { grid-template-columns: 1fr; gap: 12px; padding: 15px 14px 0; }
+      .form-foot { align-items: flex-start; flex-direction: column; padding: 13px 14px 15px; }
+      .form-actions { width: 100%; }
+      .form-actions .button { flex: 1; }
+      .list-tools { gap: 7px; }
+      .search-wrap { width: min(150px, 39vw); }
+      .count-badge { padding: 5px 7px; font-size: 9px; }
+      th { padding: 10px 12px; }
+      td { padding: 11px 12px; }
+      .actions { flex-direction: column; }
+      .actions .button { min-height: 27px; }
+    }
+
+    @media (max-width: 380px) {
+      .nav-link { padding: 0 7px; }
+      .nav-link svg { display: none; }
+      .page-heading .button { gap: 5px; }
+      .summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="User desk home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none">
+            <path d="M16 20v-1.7a3.3 3.3 0 0 0-3.3-3.3H6.3A3.3 3.3 0 0 0 3 18.3V20m15-11a3 3 0 0 1 0 6m3 5v-1.7a3.3 3.3 0 0 0-2.5-3.2M9.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="brand-name"><span>user</span>desk</span>
+      </a>
+
+      <div class="workspace">
+        <span class="workspace-icon" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+            <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h4l2 2h5A2.5 2.5 0 0 1 20 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-9Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="workspace-copy"><strong>People workspace</strong><span>MySQL database</span></span>
+      </div>
+
+      <p class="nav-label">Workspace</p>
+      <nav class="side-nav" aria-label="Main navigation">
+        <a class="nav-link active" href="#user-list" aria-current="page">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 4h7v7H4V4Zm9 0h7v4h-7V4Zm0 6h7v10h-7V10ZM4 13h7v7H4v-7Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+          </svg>
+          <span>Overview</span>
+        </a>
+        <a class="nav-link" href="#user-form">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 5v14m-7-7h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <span>Add a user</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="privacy-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6l-7-3Z" stroke="#43866e" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="m9 12 2 2 4-4" stroke="#43866e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Privacy first
+        </div>
+        <p>User passwords are hashed and never shown in the directory.</p>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <main>
+        <section class="page-heading" aria-labelledby="page-title">
+          <div>
+            <p class="eyebrow">People workspace</p>
+            <h1 id="page-title">User directory</h1>
+            <p class="page-description">Manage your user records from one simple workspace.</p>
+          </div>
+          <a class="button button-primary" href="#user-form">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 5v14m-7-7h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            Add user
+          </a>
+        </section>
+
+        <section class="summary-grid" aria-label="Directory summary">
+          <article class="summary-card">
+            <span class="summary-icon" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none">
+                <path d="M16 20v-1.7a3.3 3.3 0 0 0-3.3-3.3H6.3A3.3 3.3 0 0 0 3 18.3V20m15-11a3 3 0 0 1 0 6m3 5v-1.7a3.3 3.3 0 0 0-2.5-3.2M9.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <span class="summary-copy"><span>Total users</span><strong id="userCount">0</strong></span>
+          </article>
+          <article class="summary-card">
+            <span class="summary-icon" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none">
+                <path d="M4 6h16M4 12h10M4 18h7m7-3 2 2 4-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <span class="summary-copy"><span>Showing</span><strong id="shownCount">0</strong></span>
+          </article>
+          <article class="summary-card">
+            <span class="summary-icon" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none">
+                <path d="M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6l-7-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+                <path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <span class="summary-copy"><span>Password storage</span><strong class="summary-word">Protected</strong></span>
+          </article>
+        </section>
+
+        <div id="notice" class="notice" role="status" aria-live="polite"></div>
+
+        <section class="panel" id="user-form" aria-labelledby="form-title">
+          <div class="panel-heading">
+            <div class="panel-title">
+              <span class="panel-icon" aria-hidden="true">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+                  <path d="M12 5v14m-7-7h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+              </span>
+              <span><h2 id="form-title">Add a user</h2><p>Enter the user's details below.</p></span>
+            </div>
+            <span class="count-badge">USER DETAILS</span>
+          </div>
+          <form id="userForm">
+            <div class="field-grid">
+              <label for="firstname"><span>First name <span class="required">*</span></span>
+                <input id="firstname" name="firstname" maxlength="100" autocomplete="given-name" placeholder="e.g. Ada" required>
+              </label>
+              <label for="lastname"><span>Last name <span class="required">*</span></span>
+                <input id="lastname" name="lastname" maxlength="100" autocomplete="family-name" placeholder="e.g. Lovelace" required>
+              </label>
+              <label for="emailID"><span>Email address <span class="required">*</span></span>
+                <input id="emailID" name="emailID" type="email" maxlength="254" autocomplete="email" placeholder="name@example.com" required>
+              </label>
+              <label for="password"><span>Password <span class="required">*</span></span>
+                <input id="password" name="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="At least 8 characters" required>
+              </label>
+            </div>
+            <div class="form-foot">
+              <p class="hint" id="password-hint">Passwords are securely hashed before they are stored.</p>
+              <div class="form-actions">
+                <button class="button button-secondary" id="cancelButton" type="button" hidden>Cancel</button>
+                <button class="button button-primary" id="saveButton" type="submit">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 5v14m-7-7h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  </svg>
+                  Add user
+                </button>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel" id="user-list" aria-labelledby="list-title">
+          <div class="panel-heading">
+            <div class="panel-title">
+              <span class="panel-icon" aria-hidden="true">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+                  <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </span>
+              <span><h2 id="list-title">All users</h2><p>View and manage existing records.</p></span>
+            </div>
+            <div class="list-tools">
+              <span class="count-badge" id="userCountBadge">0 users</span>
+              <label class="search-wrap" for="search">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.8"/>
+                  <path d="m16 16 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+                <input id="search" type="search" placeholder="Search users" aria-label="Search users">
+              </label>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th scope="col">User</th><th scope="col">Email address</th><th scope="col">Actions</th></tr>
+              </thead>
+              <tbody id="userRows"></tbody>
+            </table>
+            <p class="empty" id="emptyMessage" hidden>No users found. Add the first user using the form above.</p>
+          </div>
+        </section>
+        <footer>Passwords are hashed before storage and never shown in this directory.</footer>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const form = document.querySelector("#userForm");
+    const rows = document.querySelector("#userRows");
+    const notice = document.querySelector("#notice");
+    const passwordInput = document.querySelector("#password");
+    const formTitle = document.querySelector("#form-title");
+    const saveButton = document.querySelector("#saveButton");
+    const cancelButton = document.querySelector("#cancelButton");
+    const emptyMessage = document.querySelector("#emptyMessage");
+    const searchInput = document.querySelector("#search");
+    const userCount = document.querySelector("#userCount");
+    const shownCount = document.querySelector("#shownCount");
+    const userCountBadge = document.querySelector("#userCountBadge");
+
+    let users = [];
+    let editingUserId = null;
+    let noticeTimer;
+
+    function showNotice(message, kind) {
+      window.clearTimeout(noticeTimer);
+      notice.textContent = message;
+      notice.dataset.kind = kind;
+      noticeTimer = window.setTimeout(() => {
+        notice.textContent = "";
+        delete notice.dataset.kind;
+      }, 5000);
+    }
+
+    async function request(path, options = {}) {
+      const response = await fetch(path, {
+        ...options,
+        headers: { "Content-Type": "application/json", ...options.headers }
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        const detail = Array.isArray(result.detail)
+          ? result.detail.map((error) => error.msg).join(", ")
+          : result.detail;
+        throw new Error(detail || `Request failed (${response.status}).`);
+      }
+      return response.status === 204 ? null : response.json();
+    }
+
+    function makeAction(label, className, onClick) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = `button button-small ${className}`;
+      button.textContent = label;
+      button.addEventListener("click", onClick);
+      return button;
+    }
+
+    function renderUsers() {
+      const query = searchInput.value.trim().toLowerCase();
+      const filteredUsers = users.filter((user) =>
+        [user.firstname, user.lastname, user.emailID]
+          .some((value) => value.toLowerCase().includes(query))
+      );
+
+      rows.replaceChildren();
+      for (const user of filteredUsers) {
+        const row = document.createElement("tr");
+        const nameCell = document.createElement("td");
+        const identity = document.createElement("div");
+        identity.className = "user-cell";
+        const initials = document.createElement("span");
+        initials.className = "user-initials";
+        initials.setAttribute("aria-hidden", "true");
+        initials.textContent = `${user.firstname.charAt(0)}${user.lastname.charAt(0)}`.toUpperCase();
+        const name = document.createElement("span");
+        const fullName = document.createElement("span");
+        fullName.className = "user-name";
+        fullName.textContent = `${user.firstname} ${user.lastname}`;
+        const userId = document.createElement("span");
+        userId.className = "user-id";
+        userId.textContent = `ID #${user.id}`;
+        name.append(fullName, userId);
+        identity.append(initials, name);
+        nameCell.append(identity);
+        row.append(nameCell);
+
+        const emailCell = document.createElement("td");
+        emailCell.className = "email-cell";
+        emailCell.textContent = user.emailID;
+        row.append(emailCell);
+
+        const actions = document.createElement("td");
+        actions.className = "actions";
+        actions.append(
+          makeAction("Edit", "button-secondary", () => startEditing(user)),
+          makeAction("Delete", "button-danger", () => removeUser(user))
+        );
+        row.append(actions);
+        rows.append(row);
+      }
+
+      userCount.textContent = users.length;
+      shownCount.textContent = filteredUsers.length;
+      userCountBadge.textContent = `${users.length} ${users.length === 1 ? "user" : "users"}`;
+      emptyMessage.textContent = users.length
+        ? "No users match your search."
+        : "No users yet. Add the first user using the form above.";
+      emptyMessage.hidden = filteredUsers.length !== 0;
+    }
+
+    async function loadUsers() {
+      users = await request("/api/users");
+      renderUsers();
+    }
+
+    function resetForm() {
+      editingUserId = null;
+      form.reset();
+      formTitle.textContent = "Add a user";
+      saveButton.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14m-7-7h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Add user';
+      cancelButton.hidden = true;
+      passwordInput.required = true;
+      passwordInput.placeholder = "At least 8 characters";
+      document.querySelector("#user-form .panel-title p").textContent =
+        "Enter the user's details below.";
+      document.querySelector("#password-hint").textContent =
+        "Passwords are securely hashed before they are stored.";
+    }
+
+    function startEditing(user) {
+      editingUserId = user.id;
+      form.elements.firstname.value = user.firstname;
+      form.elements.lastname.value = user.lastname;
+      form.elements.emailID.value = user.emailID;
+      passwordInput.value = "";
+      passwordInput.required = false;
+      passwordInput.placeholder = "Leave blank to keep current password";
+      document.querySelector("#user-form .panel-title p").textContent =
+        "Update the user's details.";
+      document.querySelector("#password-hint").textContent =
+        "Leave blank to keep the current password, or enter a new one.";
+      formTitle.textContent = "Edit user";
+      saveButton.textContent = "Save changes";
+      cancelButton.hidden = false;
+      document.querySelector("#user-form").scrollIntoView({ behavior: "smooth" });
+      form.elements.firstname.focus({ preventScroll: true });
+    }
+
+    async function removeUser(user) {
+      if (!window.confirm(`Delete ${user.firstname} ${user.lastname}? This cannot be undone.`)) return;
+      try {
+        await request(`/api/users/${user.id}`, { method: "DELETE" });
+        if (editingUserId === user.id) resetForm();
+        await loadUsers();
+        showNotice("User deleted.", "success");
+      } catch (error) {
+        showNotice(error.message, "error");
+      }
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const data = Object.fromEntries(new FormData(form));
+      if (!data.password) delete data.password;
+
+      try {
+        if (editingUserId === null) {
+          await request("/api/users", { method: "POST", body: JSON.stringify(data) });
+          showNotice("User added.", "success");
+        } else {
+          await request(`/api/users/${editingUserId}`, {
+            method: "PATCH",
+            body: JSON.stringify(data)
+          });
+          showNotice("User updated.", "success");
+        }
+        resetForm();
+        await loadUsers();
+      } catch (error) {
+        showNotice(error.message, "error");
+      }
+    });
+
+    cancelButton.addEventListener("click", resetForm);
+    searchInput.addEventListener("input", renderUsers);
+    loadUsers().catch((error) => {
+      showNotice(`Could not load users: ${error.message}`, "error");
+    });
+  </script>
+</body>
+</html>
